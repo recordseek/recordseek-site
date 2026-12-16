@@ -18,6 +18,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as EulaRouteImport } from './routes/eula'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as PinRouteImport } from './routes/pin'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TutorialsRouteImport } from './routes/tutorials'
@@ -67,6 +68,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PinRoute = PinRouteImport.update({
+  id: '/pin',
+  path: '/pin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/eula': typeof EulaRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/pin': typeof PinRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/tutorials': typeof TutorialsRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/eula': typeof EulaRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/pin': typeof PinRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/tutorials': typeof TutorialsRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/eula': typeof EulaRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/pin': typeof PinRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/tutorials': typeof TutorialsRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/eula'
     | '/faq'
     | '/features'
+    | '/pin'
     | '/privacy'
     | '/terms'
     | '/tutorials'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/eula'
     | '/faq'
     | '/features'
+    | '/pin'
     | '/privacy'
     | '/terms'
     | '/tutorials'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/eula'
     | '/faq'
     | '/features'
+    | '/pin'
     | '/privacy'
     | '/terms'
     | '/tutorials'
@@ -181,6 +193,7 @@ export interface RootRouteChildren {
   EulaRoute: typeof EulaRoute
   FaqRoute: typeof FaqRoute
   FeaturesRoute: typeof FeaturesRoute
+  PinRoute: typeof PinRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   TutorialsRoute: typeof TutorialsRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pin': {
+      id: '/pin'
+      path: '/pin'
+      fullPath: '/pin'
+      preLoaderRoute: typeof PinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -285,6 +305,7 @@ const rootRouteChildren: RootRouteChildren = {
   EulaRoute: EulaRoute,
   FaqRoute: FaqRoute,
   FeaturesRoute: FeaturesRoute,
+  PinRoute: PinRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   TutorialsRoute: TutorialsRoute,

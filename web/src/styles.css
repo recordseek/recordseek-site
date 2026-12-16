@@ -330,3 +330,43 @@ footer { border-top:1px solid var(--border); padding:34px 0; }
 .tutorials-section .download-note a { display:inline-flex; align-items:center; gap:6px; }
 @media (max-width: 1050px) { .tutorial-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width: 640px) { .tutorial-grid { grid-template-columns:1fr; gap:26px; } .tutorial-toolbar { flex-direction:column; align-items:flex-start; gap:12px; } }
+/* Pin help page (/pin): find the extension after installing it and pin it to the toolbar. */
+.dialog-note a { color:var(--primary); font-weight:600; text-underline-offset:3px; }
+.pin-page { padding-top:44px; }
+.pin-jump, .pin-drawings-note, .pin-browser, .pin-done { max-width:980px; margin-inline:auto; }
+.pin-jump { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.pin-jump-label { font-size:15px; font-weight:650; margin-right:4px; }
+.page-section .pin-jump a.pin-jump-link { height:44px; padding:0 14px; font-size:14px; font-weight:600; color:var(--foreground); text-decoration:none; }
+.pin-jump-link .browser-logo { width:22px; height:22px; margin:0; }
+.page-section .pin-jump a.pin-jump-link.is-yours { border-color:var(--primary); background:var(--accent); box-shadow:0 0 0 1px var(--primary); }
+.pin-yours-tag { font-size:10px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--primary); }
+.pin-drawings-note { margin-top:14px; font-size:13px; line-height:1.6; color:var(--muted-foreground); }
+.pin-browser { margin-top:44px; padding-top:40px; border-top:1px solid var(--border); }
+.pin-browser-head { display:flex; align-items:center; gap:14px; }
+.pin-browser-logos { display:flex; gap:8px; }
+.pin-browser-head .browser-logo { width:32px; height:32px; margin:0; }
+.pin-browser-head h2 { font-size:28px; font-weight:750; line-height:1.25; }
+.pin-browser-note { margin-top:12px; font-size:15px; line-height:1.7; color:var(--ink-soft); max-width:700px; }
+.pin-steps { list-style:none; counter-reset:pin-step; padding:0; margin:24px 0 0; display:flex; flex-direction:column; gap:16px; }
+.pin-steps li { counter-increment:pin-step; display:grid; grid-template-columns:34px minmax(0,1fr) minmax(0,440px); gap:14px 20px; align-items:start; padding:22px; background:var(--card); border:1px solid var(--border); border-radius:14px; }
+.pin-steps li::before { content:counter(pin-step); width:34px; height:34px; border-radius:50%; background:var(--primary); color:var(--primary-foreground); font-family:var(--font-heading); font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.pin-step-text { display:flex; flex-direction:column; gap:6px; padding-top:5px; }
+.pin-step-text strong { font-size:18px; font-weight:650; line-height:1.4; }
+.pin-step-text span { font-size:15px; line-height:1.65; color:var(--ink-soft); }
+.pin-figure { margin:0; padding:12px; background:var(--secondary); border:1px solid var(--border); border-radius:10px; }
+.pin-art { display:block; width:100%; height:auto; }
+.pin-done { margin-top:48px; background:var(--secondary); border:1px solid var(--border); border-radius:14px; padding:32px 36px; }
+.pin-done h2 { font-size:24px; font-weight:750; margin-bottom:10px; }
+.pin-done p { font-size:16px; line-height:1.75; color:var(--ink-soft); }
+.pin-done p + p { margin-top:12px; font-size:15px; }
+@media (max-width: 860px) {
+  .pin-page { padding-top:32px; }
+  .pin-browser { margin-top:36px; padding-top:32px; }
+  .pin-browser-head h2 { font-size:24px; }
+  .pin-steps li { grid-template-columns:30px minmax(0,1fr); gap:12px 14px; padding:16px; }
+  .pin-steps li::before { width:30px; height:30px; font-size:15px; }
+  .pin-step-text { padding-top:3px; }
+  .pin-step-text strong { font-size:17px; }
+  .pin-figure { grid-column:1 / -1; margin:2px -16px -16px; padding:10px 8px; border-width:1px 0 0; border-radius:0 0 13px 13px; }
+  .pin-done { padding:24px 22px; }
+}
