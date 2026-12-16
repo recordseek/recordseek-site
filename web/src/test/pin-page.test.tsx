@@ -179,7 +179,7 @@ describe("each browser's section", () => {
 });
 
 describe("header Browsers menu", () => {
-  it("stays closed until clicked, then offers the extension and the pin steps", async () => {
+  it("stays closed until clicked, then offers the extension, the pin steps and the bookmark button", async () => {
     await renderPage(PinRoute);
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     const button = within(nav).getByRole("button", { name: "Browsers" });
@@ -194,6 +194,13 @@ describe("header Browsers menu", () => {
     );
     const pin = within(nav).getByRole("link", { name: /Pin it to your toolbar/ });
     expect(pin).toHaveAttribute("href", "/pin");
+
+    expect(within(nav).getByRole("link", { name: /Use the bookmark button/ })).toHaveAttribute(
+      "href",
+      "/bookmarklet",
+    );
+    // The bookmark button lives in the menu now, not beside it.
+    expect(within(nav).queryByRole("link", { name: "Bookmark" })).toBeNull();
 
     fireEvent.click(pin);
     expect(track).toHaveBeenCalledWith("pin_help_clicked", { from: "nav" });
@@ -213,7 +220,7 @@ describe("header Browsers menu", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("lists both links in the phone menu, with Help once", async () => {
+  it("lists the same links in the phone menu, with Help once", async () => {
     await renderPage(PinRoute);
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     const mobile = screen.getByRole("navigation", { name: "Mobile navigation" });
@@ -224,7 +231,7 @@ describe("header Browsers menu", () => {
       "How it works",
       "Get the extension",
       "Pin it to your toolbar",
-      "Bookmark",
+      "Use the bookmark button",
       "Mobile",
       "Tutorials",
       "Help",

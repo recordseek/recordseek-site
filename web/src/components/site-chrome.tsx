@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Pin, Puzzle, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Bookmark, ChevronDown, Menu, Pin, Puzzle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { bookmarkletHref } from '@/lib/bookmarklet';
 import { track } from '@/lib/analytics';
@@ -60,16 +60,16 @@ export function BookmarkletButton() {
 
 type NavLink = { label: string; to: string; hash?: string };
 
-// "Browsers" opens a small menu: getting the extension and finding it afterwards are two
-// different jobs, and the second one had no way in from the header.
+// "Browsers" opens a small menu with the three things a browser user may be after: the
+// extension, where it went after installing, and the bookmark button for those who can't install.
 const browserLinks = [
   { label: 'Get the extension', detail: 'Add RecordSeek to Chrome, Edge, Firefox, Safari and more.', to: '/', hash: 'extensions', icon: Puzzle },
   { label: 'Pin it to your toolbar', detail: 'Installed it but can’t find it? Steps with pictures for each browser.', to: '/pin', icon: Pin },
+  { label: 'Use the bookmark button', detail: 'Nothing to install. Works on shared and public computers too.', to: '/bookmarklet', icon: Bookmark },
 ] as const;
 
 const navBefore: NavLink[] = [{ label: 'How it works', to: '/', hash: 'how-it-works' }];
 const navAfter: NavLink[] = [
-  { label: 'Bookmark', to: '/bookmarklet' },
   { label: 'Mobile', to: '/', hash: 'mobile' },
   { label: 'Tutorials', to: '/tutorials' },
   { label: 'Help', to: '/contact' },
