@@ -1,0 +1,1 @@
+import{r as e}from"./index-BKnCHB6L.js";var t=e;export{t as component};
