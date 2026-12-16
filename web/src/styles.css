@@ -189,6 +189,9 @@ html { scroll-padding-top: 96px; }
 .bookmarklet-button:active { cursor:grabbing; }
 .bookmarklet-mark { width:19px; height:19px; }
 .bookmarklet-button svg { color:var(--primary-foreground); }
+.bookmarklet-hint { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:60; width:max-content; max-width:min(520px, calc(100vw - 32px)); background:var(--foreground); color:var(--background); padding:14px 44px 14px 18px; border-radius:12px; box-shadow:var(--shadow-soft); font-size:14px; line-height:1.55; text-align:left; }
+.bookmarklet-hint strong { display:block; margin-bottom:2px; }
+.bookmarklet-hint button { position:absolute; top:6px; right:8px; background:none; border:0; color:inherit; font-size:20px; line-height:1; padding:6px; cursor:pointer; }
 .download-note { margin-top:22px; text-align:center; font-size:11px; color:var(--muted-foreground); }
 .download-note a { color:var(--primary); text-underline-offset:3px; }
 .faq-section { display:grid; grid-template-columns:1fr 1.5fr; gap:90px; }

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { bookmarkletHref } from '@/lib/bookmarklet';
@@ -17,11 +18,39 @@ export function BookmarkletLink({ className, children }: { className?: string; c
   const linkRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => { linkRef.current?.setAttribute('href', bookmarkletHref); }, []);
   // Drag a picture of the button itself, not the browser's default link-text box.
+  const draggedAt = useRef(0);
   const onDragStart = (event: DragEvent<HTMLAnchorElement>) => {
+    draggedAt.current = Date.now();
     const rect = event.currentTarget.getBoundingClientRect();
     event.dataTransfer.setDragImage(event.currentTarget, event.clientX - rect.left, event.clientY - rect.top);
   };
-  return <a ref={linkRef} className={className} data-bookmarklet="" title="Drag me to your bookmarks bar" aria-label="RecordSeek bookmarklet — drag to your bookmarks bar" onDragStart={onDragStart}>{children}</a>;
+  // Clicking it here would only capture recordseek.com itself (three clicks for
+  // every drag, and a "it won't bookmark" report). The button does its job once
+  // it sits in the bookmarks bar, so a click on this site explains the drag.
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (!hint) return;
+    const timer = window.setTimeout(() => setHint(false), 12000);
+    return () => window.clearTimeout(timer);
+  }, [hint]);
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    // Some browsers send a click after a drop: a drag that just worked needs no hint.
+    if (Date.now() - draggedAt.current < 1500) return;
+    setHint(true);
+  };
+  const showBar = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘+Shift+B' : 'Ctrl+Shift+B';
+  return <>
+    <a ref={linkRef} className={className} data-bookmarklet="" title="Drag me to your bookmarks bar" aria-label="RecordSeek bookmarklet — drag to your bookmarks bar" onDragStart={onDragStart} onDragEnd={() => { draggedAt.current = Date.now(); }} onClick={onClick}>{children}</a>
+    {hint && createPortal(
+      <div className="bookmarklet-hint" role="status">
+        <strong>Drag it, don’t click it.</strong>
+        Hold the RecordSeek button and drag it up to your bookmarks bar. No bar? Press {showBar} to show it. Then open a record page and click RecordSeek there.
+        <button type="button" aria-label="Dismiss" onClick={() => setHint(false)}>×</button>
+      </div>,
+      document.body,
+    )}
+  </>;
 }
 
 export function BookmarkletButton() {
