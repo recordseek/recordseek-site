@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site-chrome";
 import { BrowserLogo } from "@/components/browser-logo";
+import { APP_STORE_URL, chromeStore, edgeStore, firefoxStore, operaStore } from "@/lib/browsers";
 import {
   FirefoxPinMenuArt,
   MenuArt,
@@ -34,13 +36,23 @@ export const Route = createFileRoute("/pin")({
 });
 
 type Step = { title: ReactNode; detail?: ReactNode; art?: ReactNode };
-type Guide = { id: string; title: string; logos: string[]; note?: ReactNode; steps: Step[] };
+// `store` is where this browser gets the extension, for someone who lands here before installing.
+type Store = { name: string; href: string; browser: string };
+type Guide = {
+  id: string;
+  title: string;
+  logos: string[];
+  store: Store;
+  note?: ReactNode;
+  steps: Step[];
+};
 
 const guides: Guide[] = [
   {
     id: "chrome",
     title: "Chrome and Brave",
     logos: ["Chrome", "Brave"],
+    store: { name: "the Chrome Web Store", href: chromeStore, browser: "Chrome" },
     note: "Vivaldi, Arc, Whale and other Chrome-based browsers work much the same way.",
     steps: [
       {
@@ -64,6 +76,7 @@ const guides: Guide[] = [
     id: "edge",
     title: "Microsoft Edge",
     logos: ["Edge"],
+    store: { name: "Microsoft Edge Add-ons", href: edgeStore, browser: "Edge" },
     steps: [
       {
         title: "Click the Extensions button",
@@ -86,6 +99,7 @@ const guides: Guide[] = [
     id: "firefox",
     title: "Firefox",
     logos: ["Firefox"],
+    store: { name: "Firefox Add-ons", href: firefoxStore, browser: "Firefox" },
     steps: [
       {
         title: "Click the Extensions button",
@@ -109,6 +123,7 @@ const guides: Guide[] = [
     id: "opera",
     title: "Opera",
     logos: ["Opera"],
+    store: { name: "Opera add-ons", href: operaStore, browser: "Opera" },
     steps: [
       {
         title: "Click the Extensions button",
@@ -127,7 +142,8 @@ const guides: Guide[] = [
     id: "safari",
     title: "Safari on a Mac",
     logos: ["Safari"],
-    note: "Get RecordSeek for Safari from the Mac App Store first. If Safari doesn’t list it yet, open the RecordSeek app once (it’s in your Applications folder), then try again.",
+    store: { name: "the Mac App Store", href: APP_STORE_URL, browser: "Safari" },
+    note: "If Safari doesn’t list RecordSeek after you install it, open the RecordSeek app once (it’s in your Applications folder), then try again.",
     steps: [
       {
         title: "Open Safari’s settings",
@@ -224,6 +240,19 @@ function PinPage() {
               </span>
               <h2 id={`${guide.id}-title`}>{guide.title}</h2>
             </div>
+            <p className="pin-get">
+              Not installed yet?{" "}
+              <a
+                href={guide.store.href}
+                target="_blank"
+                rel="noreferrer"
+                data-browser={guide.store.browser}
+              >
+                Get RecordSeek from {guide.store.name}
+                <ArrowUpRight aria-hidden="true" />
+              </a>{" "}
+              Then come back to this page.
+            </p>
             {guide.note && <p className="pin-browser-note">{guide.note}</p>}
             <ol className="pin-steps">
               {guide.steps.map((step, i) => (

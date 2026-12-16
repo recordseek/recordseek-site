@@ -95,6 +95,7 @@ function placement(el: Element): string {
   if (el.closest('.download-dialog')) return 'dialog';
   if (el.closest('#extensions')) return 'browsers_section';
   if (el.closest('header')) return 'header';
+  if (el.closest('.pin-page')) return 'pin_page';
   return 'page';
 }
 

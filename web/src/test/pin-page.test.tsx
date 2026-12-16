@@ -150,6 +150,88 @@ describe("/pin page", () => {
   });
 });
 
+describe("each browser's section", () => {
+  it("links to the store that browser installs from", async () => {
+    await renderPage(PinRoute);
+    const stores: [string, RegExp, string][] = [
+      [
+        "Chrome and Brave",
+        /Get RecordSeek from the Chrome Web Store/,
+        "chrome.google.com/webstore",
+      ],
+      [
+        "Microsoft Edge",
+        /Get RecordSeek from Microsoft Edge Add-ons/,
+        "microsoftedge.microsoft.com",
+      ],
+      ["Firefox", /Get RecordSeek from Firefox Add-ons/, "addons.mozilla.org"],
+      ["Opera", /Get RecordSeek from Opera add-ons/, "addons.opera.com"],
+      ["Safari on a Mac", /Get RecordSeek from the Mac App Store/, "apps.apple.com"],
+    ];
+    for (const [heading, name, host] of stores) {
+      const link = within(screen.getByRole("region", { name: heading })).getByRole("link", {
+        name,
+      });
+      expect(link.getAttribute("href")).toContain(host);
+      expect(link).toHaveAttribute("target", "_blank");
+    }
+  });
+});
+
+describe("header Browsers menu", () => {
+  it("stays closed until clicked, then offers the extension and the pin steps", async () => {
+    await renderPage(PinRoute);
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const button = within(nav).getByRole("button", { name: "Browsers" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).queryByRole("link", { name: /Pin it to your toolbar/ })).toBeNull();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(within(nav).getByRole("link", { name: /Get the extension/ })).toHaveAttribute(
+      "href",
+      "/#extensions",
+    );
+    const pin = within(nav).getByRole("link", { name: /Pin it to your toolbar/ });
+    expect(pin).toHaveAttribute("href", "/pin");
+
+    fireEvent.click(pin);
+    expect(track).toHaveBeenCalledWith("pin_help_clicked", { from: "nav" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes on Escape and on a click elsewhere", async () => {
+    await renderPage(PinRoute);
+    const button = screen.getByRole("button", { name: "Browsers" });
+    fireEvent.click(button);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+
+    fireEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("lists both links in the phone menu, with Help once", async () => {
+    await renderPage(PinRoute);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const mobile = screen.getByRole("navigation", { name: "Mobile navigation" });
+    const labels = within(mobile)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(labels).toEqual([
+      "How it works",
+      "Get the extension",
+      "Pin it to your toolbar",
+      "Bookmark",
+      "Mobile",
+      "Tutorials",
+      "Help",
+    ]);
+  });
+});
+
 describe("home page install dialog", () => {
   it("links to /pin from the note and tracks the click", async () => {
     await renderPage(HomeRoute);

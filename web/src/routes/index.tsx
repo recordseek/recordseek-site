@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Brand, BookmarkletButton, BookmarkletLink, SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { FeedbackBox } from '@/components/feedback-box';
 import { BrowserLogo } from '@/components/browser-logo';
+import { APP_STORE_URL, browsers } from '@/lib/browsers';
 import { TutorialShowcase, pickFeatured } from '@/components/tutorial-grid';
 import { track } from '@/lib/analytics';
 import { formatStat } from '@/lib/format-stat';
@@ -28,26 +29,6 @@ export const Route = createFileRoute('/')({
   ] }),
   component: Index,
 });
-
-// Edge has its own listing; every other Chromium-based browser installs from the Chrome Web Store.
-const chromeStore = 'https://chrome.google.com/webstore/detail/recordseek/ekdikahbgfofidpjnldofcelffahiefl';
-const edgeStore = 'https://microsoftedge.microsoft.com/addons/detail/recordseek/caandekadjbeifokbkmhfphjhopoobcp';
-const APP_STORE_URL = 'https://apps.apple.com/us/app/recordseek/id6822916040';
-
-const browsers = [
-  { name: 'Chrome', href: chromeStore },
-  { name: 'Firefox', href: 'https://addons.mozilla.org/en-US/firefox/addon/recordseek/' },
-  { name: 'Edge', href: edgeStore },
-  { name: 'Opera', href: 'https://addons.opera.com/en/extensions/details/recordseek/' },
-  { name: 'Brave', href: chromeStore },
-  { name: 'Vivaldi', href: chromeStore },
-  { name: 'Arc', href: chromeStore },
-  { name: 'Orion', href: chromeStore },
-  { name: 'Whale', href: chromeStore },
-  { name: 'Yandex', href: chromeStore },
-  { name: 'Chromium', href: chromeStore },
-  { name: 'Safari', href: APP_STORE_URL },
-];
 
 // Refreshed weekly by update-tutorials.yml, so the trio changes as new videos overtake old ones.
 const featuredTutorials = pickFeatured(tutorials.videos, 3);
