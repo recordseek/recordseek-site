@@ -1,4 +1,4 @@
-/*! genscrape v1.6.1 (rootsdev/genscrape@dbb523af7d94649b0a6b487351b74fdf7f993e46) | MIT (c) Justin York | https://github.com/rootsdev/genscrape
+/*! genscrape v1.6.1 (rootsdev/genscrape@8cc744efa64d73175e5673b08f81750699555480) | MIT (c) Justin York | https://github.com/rootsdev/genscrape
  * Patched: innerHTML writes on detached nodes replaced with DOMParser (inert parsing); AMD detection disabled so a page-level define() cannot capture dependencies.
  * Unminified build: npm install --omit=dev && npx esbuild@0.24.0 src/main.js --bundle --format=iife --global-name=genscrape --platform=browser --target=es2017 --legal-comments=inline --define:define=undefined */
 var genscrape = (() => {
@@ -5964,10 +5964,31 @@ var genscrape = (() => {
       };
       utils.splitName = function(name) {
         if (typeof name === "string" && name) {
+          var trimmed = name.trim();
+          var leadingComma = trimmed.match(/^,\s*(.+)$/);
+          if (leadingComma) {
+            return ["", leadingComma[1].trim()];
+          }
+          var trailingComma = trimmed.match(/^([^,]+?)\s*,$/);
+          if (trailingComma) {
+            return ["", trailingComma[1].trim()];
+          }
           return name.split(/\s+(?=\S*$)/);
         } else {
           return ["", ""];
         }
+      };
+      utils.extractNickname = function(name) {
+        if (typeof name !== "string" || !name) {
+          return { name: name || "", nickname: "" };
+        }
+        var match = name.match(/(^|\s)(["'])([^"']+)\2(?=\s|$)/);
+        if (!match) {
+          return { name, nickname: "" };
+        }
+        var nickname = match[3].trim();
+        var cleaned = (name.slice(0, match.index) + match[1] + name.slice(match.index + match[0].length)).replace(/\s+/g, " ").trim();
+        return { name: cleaned, nickname };
       };
       utils.urlPatternToRegex = function(pattern) {
         pattern = pattern.replace(/\//g, "/");
@@ -5988,6 +6009,9 @@ var genscrape = (() => {
       };
       utils.getQueryParams = function(url) {
         var query = url ? url.split("?")[1] : window.location.search.substr(1);
+        if (!query) {
+          return {};
+        }
         var paramArray = query.split("&");
         var params = {};
         for (var i = 0; i < paramArray.length; i++) {
@@ -7160,16 +7184,24 @@ var genscrape = (() => {
       };
       GedcomX.Name.createFromString = function(name) {
         if (name) {
-          var parts = utils.splitName(name), nameForm = GedcomX.NameForm();
+          var extracted = utils.extractNickname(name), parts = utils.splitName(extracted.nickname ? extracted.name : name), nameForm = GedcomX.NameForm();
           nameForm.setFullText(name);
-          nameForm.addPart(GedcomX.NamePart({
-            type: "http://gedcomx.org/Given",
-            value: parts[0]
-          }));
+          if (parts[0]) {
+            nameForm.addPart(GedcomX.NamePart({
+              type: "http://gedcomx.org/Given",
+              value: parts[0]
+            }));
+          }
           if (parts[1]) {
             nameForm.addPart(GedcomX.NamePart({
               type: "http://gedcomx.org/Surname",
               value: parts[1]
+            }));
+          }
+          if (extracted.nickname) {
+            nameForm.addPart(GedcomX.NamePart({
+              type: "http://gedcomx.org/Nickname",
+              value: extracted.nickname
             }));
           }
           return GedcomX.Name().addNameForm(nameForm);
@@ -7725,13 +7757,12 @@ var genscrape = (() => {
         }
       ];
       var factsConfig = [
-        // TODO: change to use race; https://github.com/FamilySearch/gedcomx/issues/295
         {
-          regex: /^(color or )race$/,
-          type: "http://gedcomx.org/Ethnicity"
+          regex: /^(color or )?race$/,
+          type: "http://gedcomx.org/Race"
         },
         {
-          regex: /^ethnicity\/ nationality$/,
+          regex: /^ethnicity\/\s*nationality$/,
           type: "http://gedcomx.org/Ethnicity"
         },
         {
@@ -8148,8 +8179,12 @@ var genscrape = (() => {
               break;
           }
         }
-        facts.getCardTitles("name").forEach(function(nameText) {
-          primaryPerson.addSimpleName(nameText);
+        facts.getCardTitles("name").forEach(function(nameText, index) {
+          var name = GedcomX.Name.createFromString(nameText);
+          if (name) {
+            name.setType(index === 0 ? "http://gedcomx.org/BirthName" : "http://gedcomx.org/AlsoKnownAs");
+            primaryPerson.addName(name);
+          }
         });
         eventConfig.forEach(function(config) {
           if (facts.hasFact(config.label)) {
@@ -8251,6 +8286,12 @@ var genscrape = (() => {
             "genscrape": getRecordIdentifier($card.href)
           }
         }).addSimpleName(getPersonName($card));
+        var genderType = getCardGender($card);
+        if (genderType) {
+          person.setGender({
+            type: genderType
+          });
+        }
         var $lifespan = $card.querySelector(".userCardSubTitle");
         if ($lifespan) {
           var lifespanParts = $lifespan.textContent.trim().split("\u2013"), birthYear = lifespanParts[0], deathYear = lifespanParts[1];
@@ -8277,6 +8318,14 @@ var genscrape = (() => {
       }
       function getPersonName(card) {
         return firstChildText(card.querySelector(".userCardTitle"));
+      }
+      function getCardGender($card) {
+        if ($card.querySelector(".iconMale") || $card.classList.contains("factItemMale")) {
+          return "http://gedcomx.org/Male";
+        }
+        if ($card.querySelector(".iconFemale") || $card.classList.contains("factItemFemale")) {
+          return "http://gedcomx.org/Female";
+        }
       }
       function firstChildText($element) {
         for (var i = 0; i < $element.childNodes.length; i++) {
@@ -10177,7 +10226,10 @@ var genscrape = (() => {
       var GedcomX = require_src();
       var schema = require_schema();
       var urls = [
-        utils.urlPatternToRegex("https://www.openarch.nl/show*")
+        // Legacy Open Archives URLs still used by the saved fixtures.
+        /^https?:\/\/www\.openarch\.nl\/show/i,
+        // Current record pages: /<archive>:<uuid> with optional language suffix.
+        /^https?:\/\/www\.openarchieven\.nl\/[a-z0-9]+:[0-9a-f-]+/i
       ];
       module.exports = function(register) {
         register(urls, run);
@@ -10209,33 +10261,40 @@ var genscrape = (() => {
               gedx.addPerson(primaryPerson);
               break;
           }
-          gedx.addAgent(GedcomX.Agent().setId("agent").addName({
-            lang: "en",
-            value: "Open Archives"
-          }).setHomepage({
-            resource: "https://www.openarch.nl"
-          }));
-          var title = schema.queryPropContent($record, "name");
-          gedx.addSourceDescriptionToAll({
-            about: document.location.href,
-            titles: [
-              {
-                value: title
-              }
-            ],
-            citations: [
-              {
-                value: title + " (" + window.document.location.href + " : accessed " + utils.getDateString() + ")"
-              }
-            ],
-            repository: {
-              resource: "#agent"
-            }
-          });
+          addAgentAndSource(gedx, schema.queryPropContent($record, "name"));
           emitter.emit("data", gedx);
         } else {
-          emitter.emit("noData");
+          var currentGedx = processCurrentRecord();
+          if (currentGedx) {
+            emitter.emit("data", currentGedx);
+          } else {
+            emitter.emit("noData");
+          }
         }
+      }
+      function addAgentAndSource(gedx, title) {
+        gedx.addAgent(GedcomX.Agent().setId("agent").addName({
+          lang: "en",
+          value: "Open Archives"
+        }).setHomepage({
+          resource: "https://www.openarch.nl"
+        }));
+        gedx.addSourceDescriptionToAll({
+          about: document.location.href,
+          titles: [
+            {
+              value: title
+            }
+          ],
+          citations: [
+            {
+              value: title + " (" + window.document.location.href + " : accessed " + utils.getDateString() + ")"
+            }
+          ],
+          repository: {
+            resource: "#agent"
+          }
+        });
       }
       function processCoupleEvent(gedx, $record, $schemaPersons) {
         var groomsFather, groomsMother, groom, bride, bridesFather, bridesMother;
@@ -10385,11 +10444,329 @@ var genscrape = (() => {
         }
       }
       function getRecordId(gedx, url) {
+        var recordKey = getRecordKey(url);
+        return recordKey + ":" + gedx.generateId();
+      }
+      function getRecordKey(url) {
+        var pathMatch = (url || "").match(/\/([a-z0-9]+):([0-9a-f-]+)/i);
+        if (pathMatch) {
+          return pathMatch[1] + ":" + pathMatch[2];
+        }
         var params = utils.getQueryParams(url);
-        return params.archive + ":" + params.identifier + ":" + gedx.generateId();
+        return params.archive + ":" + params.identifier;
       }
       function getRecordIdentifier(id) {
         return "genscrape://openarch/" + id;
+      }
+      var ROLE_HEADINGS = {
+        father: "father",
+        vader: "father",
+        "father of groom": "groomFather",
+        "father of the groom": "groomFather",
+        "vader van de bruidegom": "groomFather",
+        "vader bruidegom": "groomFather",
+        "mother of groom": "groomMother",
+        "mother of the groom": "groomMother",
+        "moeder van de bruidegom": "groomMother",
+        "moeder bruidegom": "groomMother",
+        "father of bride": "brideFather",
+        "father of the bride": "brideFather",
+        "vader van de bruid": "brideFather",
+        "vader bruid": "brideFather",
+        "mother of bride": "brideMother",
+        "mother of the bride": "brideMother",
+        "moeder van de bruid": "brideMother",
+        "moeder bruid": "brideMother",
+        mother: "mother",
+        moeder: "mother",
+        child: "child",
+        kind: "child",
+        groom: "groom",
+        bruidegom: "groom",
+        bride: "bride",
+        bruid: "bride",
+        deceased: "primary",
+        overledene: "primary",
+        "registered person": "primary"
+      };
+      function processCurrentRecord() {
+        var roles = collectRolePersons();
+        if (!roles.child && !roles.groom && !roles.bride && !roles.primary) {
+          return;
+        }
+        var gedx = new GedcomX(), picoNames = getPicoNameMap(), eventInfo = getCurrentEventInfo();
+        if (roles.groom || roles.bride) {
+          processCurrentCouple(gedx, roles, picoNames, eventInfo);
+        } else {
+          processCurrentPersonEvent(gedx, roles, picoNames);
+        }
+        addAgentAndSource(gedx, getCurrentTitle());
+        return gedx;
+      }
+      function processCurrentCouple(gedx, roles, picoNames, eventInfo) {
+        var groom = roles.groom ? personFromRole(gedx, roles.groom, picoNames, "http://gedcomx.org/Male") : null, bride = roles.bride ? personFromRole(gedx, roles.bride, picoNames, "http://gedcomx.org/Female") : null, groomFather = roles.groomFather ? personFromRole(gedx, roles.groomFather, picoNames, "http://gedcomx.org/Male") : null, groomMother = roles.groomMother ? personFromRole(gedx, roles.groomMother, picoNames, "http://gedcomx.org/Female") : null, brideFather = roles.brideFather ? personFromRole(gedx, roles.brideFather, picoNames, "http://gedcomx.org/Male") : null, brideMother = roles.brideMother ? personFromRole(gedx, roles.brideMother, picoNames, "http://gedcomx.org/Female") : null;
+        if (groom) {
+          gedx.addPerson(groom);
+        }
+        if (groomFather) {
+          gedx.addPerson(groomFather);
+          if (groom) {
+            gedx.addRelationship({
+              type: "http://gedcomx.org/ParentChild",
+              person1: groomFather,
+              person2: groom
+            });
+          }
+        }
+        if (groomMother) {
+          gedx.addPerson(groomMother);
+          if (groom) {
+            gedx.addRelationship({
+              type: "http://gedcomx.org/ParentChild",
+              person1: groomMother,
+              person2: groom
+            });
+          }
+        }
+        if (bride) {
+          gedx.addPerson(bride);
+        }
+        if (groom && bride) {
+          var couple = GedcomX.Relationship({
+            type: "http://gedcomx.org/Couple",
+            person1: groom,
+            person2: bride
+          });
+          if (eventInfo.date || eventInfo.place) {
+            var marriage = GedcomX.Fact({
+              type: "http://gedcomx.org/Marriage"
+            });
+            if (eventInfo.date) {
+              marriage.setDate({ original: eventInfo.date });
+            }
+            if (eventInfo.place) {
+              marriage.setPlace({ original: eventInfo.place });
+            }
+            couple.addFact(marriage);
+          }
+          gedx.addRelationship(couple);
+        }
+        if (brideFather) {
+          gedx.addPerson(brideFather);
+          if (bride) {
+            gedx.addRelationship({
+              type: "http://gedcomx.org/ParentChild",
+              person1: brideFather,
+              person2: bride
+            });
+          }
+        }
+        if (brideMother) {
+          gedx.addPerson(brideMother);
+          if (bride) {
+            gedx.addRelationship({
+              type: "http://gedcomx.org/ParentChild",
+              person1: brideMother,
+              person2: bride
+            });
+          }
+        }
+      }
+      function processCurrentPersonEvent(gedx, roles, picoNames) {
+        var childRole = roles.child || roles.primary, child = childRole ? personFromRole(gedx, childRole, picoNames) : null, father = roles.father ? personFromRole(gedx, roles.father, picoNames, "http://gedcomx.org/Male") : null, mother = roles.mother ? personFromRole(gedx, roles.mother, picoNames, "http://gedcomx.org/Female") : null;
+        if (!child) {
+          return;
+        }
+        child.setPrincipal(true);
+        gedx.addPerson(child);
+        if (father) {
+          gedx.addPerson(father);
+          gedx.addRelationship({
+            type: "http://gedcomx.org/ParentChild",
+            person1: father,
+            person2: child
+          });
+        }
+        if (mother) {
+          gedx.addPerson(mother);
+          gedx.addRelationship({
+            type: "http://gedcomx.org/ParentChild",
+            person1: mother,
+            person2: child
+          });
+        }
+      }
+      function personFromRole(gedx, roleInfo, picoNames, genderType) {
+        var person = GedcomX.Person({
+          id: getRecordId(gedx, document.location.href)
+        });
+        person.setIdentifiers({
+          "genscrape": getRecordIdentifier(person.getId())
+        });
+        var pico = picoNames[roleInfo.name];
+        if (pico && (pico.given || pico.family)) {
+          person.addNameFromParts({
+            "http://gedcomx.org/Given": pico.given,
+            "http://gedcomx.org/Surname": pico.family
+          });
+        } else {
+          person.addSimpleName(roleInfo.name);
+        }
+        if (genderType) {
+          person.setGender({ type: genderType });
+        }
+        if (roleInfo.birthDate || roleInfo.birthPlace) {
+          var birth = GedcomX.Fact({
+            type: "http://gedcomx.org/Birth"
+          });
+          if (roleInfo.birthPlace) {
+            birth.setPlace({ original: roleInfo.birthPlace });
+          }
+          if (roleInfo.birthDate) {
+            birth.setDate({ original: roleInfo.birthDate });
+          }
+          person.addFact(birth);
+        }
+        return person;
+      }
+      function collectRolePersons() {
+        var roles = {}, headings = document.querySelectorAll("h4");
+        Array.prototype.forEach.call(headings, function(heading) {
+          var role = ROLE_HEADINGS[heading.textContent.replace(/\s+/g, " ").trim().toLowerCase()];
+          if (!role || roles[role]) {
+            return;
+          }
+          var container = heading.nextElementSibling;
+          if (!container) {
+            return;
+          }
+          var person = readPersonFromContainer(container);
+          if (person) {
+            roles[role] = person;
+          }
+        });
+        return roles;
+      }
+      function readPersonFromContainer(container) {
+        var named = container.querySelector("[data-name]"), link = container.querySelector("a"), name = named && named.getAttribute("data-name"), text = (container.textContent || "").replace(/\s+/g, " ").trim();
+        if (!name && link) {
+          name = link.textContent.trim();
+        }
+        if (!name) {
+          return;
+        }
+        var birth = parseBirthDetails(text);
+        return {
+          name,
+          birthDate: birth.date,
+          birthPlace: birth.place
+        };
+      }
+      function parseBirthDetails(text) {
+        var match = text.match(/born on ([^,]+(?:,\s*\d{4})?) in ([^,]+)/i) || text.match(/geboren(?: op)? ([^,]+(?:,\s*\d{4})?) (?:te|in) ([^,]+)/i);
+        if (!match) {
+          return {};
+        }
+        return {
+          date: match[1].trim(),
+          place: match[2].replace(/\s*,?\s*\d+\s+years old.*$/i, "").trim()
+        };
+      }
+      function getPicoNameMap() {
+        var map = {}, script = document.getElementById("pico"), data, graph, i, item, full, given, family;
+        if (!script) {
+          return map;
+        }
+        try {
+          data = JSON.parse(script.textContent);
+        } catch (e) {
+          return map;
+        }
+        graph = data && data["@graph"] ? data["@graph"] : [];
+        for (i = 0; i < graph.length; i++) {
+          item = graph[i];
+          if (item["@type"] !== "PersonObservation") {
+            continue;
+          }
+          full = picoValue(item.name);
+          given = picoValue(item.givenName);
+          family = picoValue(item.familyName);
+          if (full) {
+            map[full] = { given, family };
+          }
+        }
+        return map;
+      }
+      function picoValue(value) {
+        if (!value) {
+          return "";
+        }
+        if (typeof value === "string") {
+          return value;
+        }
+        return value["@value"] || "";
+      }
+      function getCurrentEventInfo() {
+        var info = { date: "", place: "" }, script = document.getElementById("pico"), data, graph, i, item, meta, title, bvDate, bvPlace;
+        if (script) {
+          try {
+            data = JSON.parse(script.textContent);
+            graph = data && data["@graph"] ? data["@graph"] : [];
+            for (i = 0; i < graph.length; i++) {
+              item = graph[i];
+              if (item["@type"] === "LifeEvent") {
+                info.date = picoValue(item.eventDate);
+                info.place = picoValue(item.eventPlace);
+                break;
+              }
+            }
+          } catch (e) {
+          }
+        }
+        bvDate = readInlineVar("bv_sourcedate") || readInlineVar("bv_eventdate");
+        bvPlace = readInlineVar("bv_eventplace");
+        if (!info.date && bvDate) {
+          info.date = bvDate;
+        }
+        if (!info.place && bvPlace) {
+          info.place = bvPlace;
+        }
+        meta = document.querySelector('meta[name="description"]');
+        if (meta && (!info.date || !info.place)) {
+          var parts = (meta.getAttribute("content") || "").split(",");
+          if (!info.date && parts[1]) {
+            info.date = parts[1].trim();
+          }
+          if (!info.place && parts[2]) {
+            info.place = parts[2].trim();
+          }
+        }
+        title = document.title || "";
+        if (!info.date) {
+          var titleDate = title.match(/\bon ([A-Z][a-z]+ \d{1,2}, \d{4})\b/);
+          if (titleDate) {
+            info.date = titleDate[1];
+          }
+        }
+        return info;
+      }
+      function readInlineVar(name) {
+        var scripts = document.querySelectorAll("script"), i, match, re = new RegExp("(?:var\\s+)?" + name + '\\s*=\\s*"([^"]*)"');
+        for (i = 0; i < scripts.length; i++) {
+          match = (scripts[i].textContent || "").match(re);
+          if (match) {
+            return match[1];
+          }
+        }
+        return "";
+      }
+      function getCurrentTitle() {
+        var title = (document.title || "").replace(/\s*»\s*Open Archives\s*$/, "").trim();
+        if (title) {
+          return title;
+        }
+        var heading = document.querySelector("h1");
+        return heading ? heading.textContent.replace(/\s+/g, " ").trim() : document.location.href;
       }
     }
   });
