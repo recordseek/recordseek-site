@@ -97,8 +97,8 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 </tbody></table></div>
 
 <h2>Automatic scraping</h2>
-<p>By default the kit reads the current page the way the RecordSeek extension does: <code>url</code>, a title (the first <code>&lt;h1&gt;</code> when it is longer than the document title), a citation (first paragraph of an element with class <code>citation</code>), and notes (the visitor&rsquo;s selected text, else the meta/Open Graph description). On genealogy sites it recognizes, a separate <code>genscrape.js</code> (loaded lazily from the same folder as <code>recordseek.js</code>) also extracts the person, relatives and facts:</p>
-<ul><li>Ancestry (records and trees)</li><li>BillionGraves</li><li>FamilySearch (records and tree persons)</li><li>Find a Grave</li><li>Findmypast (records and trees)</li><li>Genealogie Online</li><li>MyHeritage (records, persons, and trees)</li><li>Open Archives (openarchieven.nl)</li><li>WeRelate</li><li>Western Michigan Genealogical Society (data.wmgs.org)</li><li>WikiTree</li></ul>
+<p>By default the kit reads the current page the way the RecordSeek extension does: <code>url</code>, a title (the first <code>&lt;h1&gt;</code> when it is longer than the document title), a citation (first paragraph of an element with class <code>citation</code>), and notes (the visitor&rsquo;s selected text, else the meta/Open Graph description). On genealogy sites it recognizes, a separate <code>genscrape.js</code> (fetched only when a visitor clicks the button, from the same folder as <code>recordseek.js</code>) also extracts the person, relatives and facts:</p>
+<ul><li>Ancestry (records and trees)</li><li>BillionGraves</li><li>FamilySearch (records and tree persons)</li><li>Find a Grave</li><li>Findmypast (records and trees)</li><li>Genealogie Online</li><li>MyHeritage (records, persons, and trees)</li><li>Open Archives (openarchieven.nl)</li><li>WeRelate</li><li>Western Michigan Genealogical Society (data.wmgs.org)</li><li>WikiTree</li><li>Newspapers.com (newspapers.com)</li><li>WieWasWie (wiewaswie.nl)</li><li>AlleFriezen (allefriezen.nl)</li><li>AlleGroningers (allegroningers.nl)</li><li>Australian Cemeteries Index (austcemindex.com)</li><li>FamilyTreeNow (familytreenow.com)</li></ul>
 <p>On other sites only the generic scrape applies, so for best results pass person data with <code>data-*</code> attributes. Set <code>data-scrape="false"</code> to turn all scraping off for a button. If the scrape is slower than 2.5 seconds the popup opens anyway with what is available.</p>
 
 <h2>Styling</h2>
@@ -143,7 +143,7 @@ window.RecordSeekConfig = { base: 'http://localhost:9000/', partner: 'my-site', 
 <p>The script sets no cookies, uses no storage and loads no trackers on your page. Nothing is sent to RecordSeek until a visitor clicks the button; then the share app opens with the captured source, any person details you provided, and a small attribution (the SDK version, your site&rsquo;s hostname and optional partner id) so we can see which integrations are used.</p>
 
 <h2>Third-party licenses</h2>
-<p><code>genscrape.js</code> is <a href="https://github.com/rootsdev/genscrape">genscrape</a> v1.5.2, &copy; Justin York, MIT license (notice kept in the file).</p>
+<p><code>genscrape.js</code> is <a href="https://github.com/rootsdev/genscrape">genscrape</a> v1.6.1, &copy; Justin York, MIT license (notice kept in the file).</p>
 </main>
 <script src="./recordseek.js" defer></script>
 <script>
