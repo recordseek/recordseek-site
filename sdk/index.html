@@ -30,7 +30,7 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 </head>
 <body>
 <main>
-<span class="badge">v1.1.0</span>
+<span class="badge">v1.2.0</span>
 <h1>RecordSeek Developer Kit</h1>
 <p class="lead">Add a RecordSeek button to any web page with one script tag. Visitors click it and the RecordSeek share app opens with the source (and optionally a person) ready to save to FamilySearch, Ancestry or as a citation.</p>
 
@@ -50,14 +50,15 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 <h2>Versioned URLs</h2>
 <table><tbody>
 <tr><td><code>https://recordseek.com/sdk/v1/recordseek.js</code></td><td>Moving: always the latest 1.x release (bug fixes, no breaking changes).</td></tr>
-<tr><td><code>https://recordseek.com/sdk/1.1.0/recordseek.js</code></td><td>Pinned: never changes, so you can add a Subresource Integrity hash.</td></tr>
+<tr><td><code>https://recordseek.com/sdk/1.2.0/recordseek.js</code></td><td>Pinned: never changes, so you can add a Subresource Integrity hash.</td></tr>
 </tbody></table>
-<pre><code>&lt;script src="https://recordseek.com/sdk/1.1.0/recordseek.js"
+<pre><code>&lt;script src="https://recordseek.com/sdk/1.2.0/recordseek.js"
         integrity="sha384-&hellip;" crossorigin="anonymous" defer&gt;&lt;/script&gt;</code></pre>
 <p><strong>Content-Security-Policy:</strong> allow <code>script-src https://recordseek.com</code>. The button is created with the DOM API (no inline scripts or styles from strings are executed), and the stylesheet is a plain <code>&lt;style&gt;</code> element; if your CSP forbids inline styles, set <code>data-style="none"</code> and style the button yourself.</p>
 
 <h2>Attributes</h2>
-<p>Attribute names are case- and dash-insensitive: <code>data-first-name</code>, <code>data-firstName</code> and <code>data-first_name</code> are the same. Unknown <code>data-*</code> attributes are ignored and never sent. Precedence for each field: explicit <code>data-*</code> &gt; genscrape result &gt; generic page scrape.</p>
+<p>Attribute names are case- and dash-insensitive: <code>data-first-name</code>, <code>data-firstName</code> and <code>data-first_name</code> are the same. Unknown <code>data-*</code> attributes are ignored and never sent. Every value, from <code>data-*</code> attributes or the JavaScript API, is trimmed and internal runs of whitespace are collapsed to a single space. Precedence for each field: explicit <code>data-*</code> &gt; genscrape result &gt; generic page scrape.</p>
+<p>Older databases often store one combined field. <code>data-dates</code> (alias <code>data-life-dates</code>) accepts a life-date range such as <code>1879 - 1919</code> or <code>24 Sep 1921 - 20 May 2016</code> and splits it into birth and death dates on <code>-</code>, an en-dash or an em-dash. A hyphenated single date such as <code>1921-09-24</code> is left intact. <code>data-name</code> (alias <code>data-full-name</code>) accepts an unsplit full name such as <code>Samuel Burgess (Masonic Emblem)</code> or <code>Burgess, Zula E</code> and fills given name and surname. Explicit <code>data-birth-date</code>, <code>data-death-date</code>, <code>data-given-name</code> and <code>data-surname</code> always win; if one half is already provided, the kit still extracts the missing half.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Attribute</th><th>Type</th><th>Aliases</th><th>Description</th></tr></thead>
 <tbody>
@@ -68,10 +69,12 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 <tr><td><code>data-tags</code></td><td>Source</td><td>&mdash;</td><td>Comma-separated tags.</td></tr>
 <tr><td><code>data-given-name</code></td><td>Person</td><td><code>firstname</code> <code>first</code> <code>given</code> <code>forename</code></td><td>Given (first) name of the person.</td></tr>
 <tr><td><code>data-surname</code></td><td>Person</td><td><code>lastname</code> <code>last</code> <code>familyname</code></td><td>Surname (family name).</td></tr>
+<tr><td><code>data-name</code></td><td>Person</td><td><code>fullname</code></td><td>Unsplit full name, parsed into given name and surname. Parenthetical notes are ignored. Explicit givenName or surname always wins. Alias: data-full-name.</td></tr>
 <tr><td><code>data-gender</code></td><td>Person</td><td><code>sex</code></td><td>Male or Female.</td></tr>
 <tr><td><code>data-birth-date</code></td><td>Person</td><td><code>dob</code></td><td>Birth date, any format (for example 1980 or 12 Mar 1980).</td></tr>
 <tr><td><code>data-birth-place</code></td><td>Person</td><td>&mdash;</td><td>Birth place.</td></tr>
 <tr><td><code>data-death-date</code></td><td>Person</td><td><code>dod</code></td><td>Death date.</td></tr>
+<tr><td><code>data-dates</code></td><td>Person</td><td><code>lifedates</code> <code>lifespan</code></td><td>Combined life dates, split into birth and death on a dash, en-dash or em-dash (for example 1879 - 1919). ISO dates such as 1921-09-24 stay intact. Explicit birthDate or deathDate always wins. Alias: data-life-dates.</td></tr>
 <tr><td><code>data-death-place</code></td><td>Person</td><td>&mdash;</td><td>Death place.</td></tr>
 <tr><td><code>data-father-given-name</code></td><td>Person</td><td>&mdash;</td><td>Father's given name.</td></tr>
 <tr><td><code>data-father-surname</code></td><td>Person</td><td>&mdash;</td><td>Father's surname.</td></tr>
@@ -120,7 +123,7 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 </div>
 
 <h2>JavaScript API</h2>
-<pre><code>RecordSeek.version            // "1.1.0"
+<pre><code>RecordSeek.version            // "1.2.0"
 RecordSeek.scan(root?)        // render buttons under root (idempotent); runs automatically on load and for added elements
 RecordSeek.button(el, data?)  // render a button in one element
 RecordSeek.open({ givenName: 'Jane', surname: 'Doe', url: location.href })  // open RecordSeek programmatically
