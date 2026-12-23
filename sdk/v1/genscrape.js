@@ -1,4 +1,4 @@
-/*! genscrape v1.6.1 (rootsdev/genscrape@316cccd4703c437b727a69c6f5c597b102e529f0) | MIT (c) Justin York | https://github.com/rootsdev/genscrape
+/*! genscrape v1.6.1 (rootsdev/genscrape@dbb523af7d94649b0a6b487351b74fdf7f993e46) | MIT (c) Justin York | https://github.com/rootsdev/genscrape
  * Patched: innerHTML writes on detached nodes replaced with DOMParser (inert parsing); AMD detection disabled so a page-level define() cannot capture dependencies.
  * Unminified build: npm install --omit=dev && npx esbuild@0.24.0 src/main.js --bundle --format=iife --global-name=genscrape --platform=browser --target=es2017 --legal-comments=inline --define:define=undefined */
 var genscrape = (() => {
@@ -9129,7 +9129,11 @@ var genscrape = (() => {
       function getName() {
         var h1 = document.getElementById("bio-name");
         if (h1) {
-          var nameText = h1.textContent.trim();
+          var nameText = Array.from(h1.childNodes).filter(function(node) {
+            return node.nodeType === 3;
+          }).map(function(node) {
+            return node.textContent;
+          }).join(" ").replace(/\s+/g, " ").trim() || h1.textContent.trim();
           var suffix, parts = nameText.split(",");
           if (parts.length > 1) {
             suffix = parts[1];
@@ -9159,7 +9163,7 @@ var genscrape = (() => {
       }
       function getBirthFact() {
         var date = document.getElementById("birthDateLabel"), place = document.getElementById("birthLocationLabel");
-        if (date || place & date.textContent !== "unknown") {
+        if (date || place) {
           var birth = {
             type: "http://gedcomx.org/Birth"
           };
@@ -9178,7 +9182,7 @@ var genscrape = (() => {
       }
       function getDeathFact() {
         var date = document.getElementById("deathDateLabel"), place = document.getElementById("deathLocationLabel");
-        if (date || place & date.textContent !== "unknown") {
+        if (date || place) {
           var death = {
             type: "http://gedcomx.org/Death"
           };
@@ -9196,7 +9200,11 @@ var genscrape = (() => {
         }
       }
       function getBurialFact() {
-        var burialRow = document.querySelector('[itemtype="https://schema.org/Cemetery"]'), cemeteryName = burialRow.querySelector(".info"), placeName = burialRow.querySelector(".place");
+        var burialRow = document.querySelector('[itemtype="https://schema.org/Cemetery"]');
+        if (!burialRow) {
+          return;
+        }
+        var cemeteryName = burialRow.querySelector(".info"), placeName = burialRow.querySelector(".place");
         if (placeName || cemeteryName) {
           var burialParts = [];
           if (cemeteryName) {
@@ -9219,15 +9227,19 @@ var genscrape = (() => {
             var labelText = label.textContent;
             var list = label.nextElementSibling;
             if (list) {
-              groups[labelText.toLowerCase()] = Array.from(list.querySelectorAll("li")).map(processRelative);
+              groups[labelText.toLowerCase()] = Array.from(list.querySelectorAll("li")).map(processRelative).filter(Boolean);
             }
           });
           return groups;
         }, {});
       }
       function processRelative(item) {
-        var name = item.querySelector("#familyNameLabel").textContent.replace("*", "").trim();
-        var url = item.querySelector("a").href;
+        var $name = item.querySelector("#familyNameLabel") || item.querySelector('[itemprop="name"]'), $link = item.querySelector("a");
+        if (!$name || !$link) {
+          return null;
+        }
+        var name = $name.textContent.replace("*", "").trim();
+        var url = $link.href;
         var birthLabel = item.querySelector("#familyBirthLabel");
         var deathLabel = item.querySelector("#familyDeathLabel");
         return GedcomX.Person().addSimpleName(name).setId(getMemorialId(url)).setIdentifiers({
@@ -10937,7 +10949,7 @@ var genscrape = (() => {
           type: "http://gedcomx.org/Christening"
         },
         {
-          regex: /^marriage$/,
+          regex: /^marriage(?: date| place)?$/,
           type: "http://gedcomx.org/Marriage"
         },
         {
@@ -10995,7 +11007,8 @@ var genscrape = (() => {
           }
         });
         gedx.addPerson(primaryPerson);
-        var names = document.querySelector(".recordTitle").textContent.split("&");
+        var nameElement = document.querySelector(".record_title") || document.querySelector(".recordTitle");
+        var names = nameElement.textContent.split("&");
         if (names.length > 1) {
           isMarriage = true;
         }
@@ -11008,6 +11021,8 @@ var genscrape = (() => {
             gedx.addPerson(person);
           }
         }
+        var recordVolume = "";
+        var recordPage = "";
         var rows = document.querySelectorAll(".recordFieldsTable > tbody > tr");
         var inScopePerson = primaryPerson;
         var indented = false;
@@ -11016,6 +11031,17 @@ var genscrape = (() => {
           var tds = row.querySelectorAll("td");
           var label = tds[0].textContent.toLowerCase().replace(/:$/, "");
           var value = tds[1];
+          if (label === "volume") {
+            recordVolume = value.textContent.trim();
+          }
+          if (label === "page") {
+            recordPage = value.textContent.trim();
+          }
+          if (label === "possible spouses (implied)") {
+            var spouseNames = Array.from(value.querySelectorAll("a")).map(function(link) {
+              return link.textContent.trim();
+            }).filter(Boolean);
+          }
           indented = tds[0].querySelector("div") !== null;
           if (!indented) {
             inScopePerson = primaryPerson;
@@ -11046,10 +11072,24 @@ var genscrape = (() => {
                 place = cell.querySelector(".event_place");
               }
               var date = cell.querySelector(".event_date");
-              if (place || date) {
-                var fact = GedcomX.Fact({
-                  type: event.type
+              if (!date && /^marriage date$/.test(label)) {
+                date = {
+                  textContent: cell.textContent.trim()
+                };
+              }
+              var fact;
+              if (event.type === "http://gedcomx.org/Marriage") {
+                fact = inScopePerson.getFacts().find(function(existingFact) {
+                  return existingFact.type === event.type;
                 });
+              }
+              if (place || date) {
+                if (!fact) {
+                  fact = GedcomX.Fact({
+                    type: event.type
+                  });
+                  inScopePerson.addFact(fact);
+                }
                 if (date) {
                   fact.setDate({
                     original: date.textContent.trim()
@@ -11060,7 +11100,6 @@ var genscrape = (() => {
                     original: place.textContent.trim()
                   });
                 }
-                inScopePerson.addFact(fact);
               }
             }
           });
@@ -11356,10 +11395,18 @@ var genscrape = (() => {
           resource: "https://www.myheritage.com"
         });
         gedx.addAgent(agent);
+        if (spouseNames && spouseNames.length) {
+          primaryPerson.addNote(
+            GedcomX.Note({
+              subject: "Possible spouses (implied)",
+              text: spouseNames.join("; ")
+            })
+          );
+        }
         var source = GedcomX.SourceDescription().setAbout(document.location.href).addTitle({
-          value: document.querySelector(".collection_title").textContent.trim()
+          value: (document.querySelector(".collection_info_box_title") || document.querySelector(".collection_title")).textContent.trim()
         }).addCitation({
-          value: "MyHeritage, database and images (https://www.myheritage.com : accessed " + utils.getDateString() + "), Record #" + getRecordId(document.location.href) + " for " + document.title + "."
+          value: "MyHeritage, database and images (https://www.myheritage.com : accessed " + utils.getDateString() + "), Record #" + getRecordId(document.location.href) + (recordVolume ? ", Volume " + recordVolume : "") + (recordPage ? ", Page " + recordPage : "") + " for " + document.title + "."
         }).setRepository({ resource: "#agent" });
         gedx.addSourceDescriptionToAll(source);
         debug("data");
@@ -11643,6 +11690,281 @@ var genscrape = (() => {
       }
       function getRecordIdentifier(url) {
         return "genscrape://myheritage:tree/person:" + getRecordId(url);
+      }
+    }
+  });
+
+  // src/scrapers/myheritage-tree.js
+  var require_myheritage_tree = __commonJS({
+    "src/scrapers/myheritage-tree.js"(exports, module) {
+      var debug = require_browser()("genscrape:scrapers:myheritage-tree");
+      var utils = require_utils2();
+      var GedcomX = require_src();
+      var endpoint = "/FP/API/FamilyTree/get-extended-card-content.php";
+      var factTypes = {
+        BIRT: "http://gedcomx.org/Birth",
+        CHR: "http://gedcomx.org/Christening",
+        CHRA: "http://gedcomx.org/Christening",
+        BAPM: "http://gedcomx.org/Baptism",
+        MARR: "http://gedcomx.org/Marriage",
+        DEAT: "http://gedcomx.org/Death",
+        BURI: "http://gedcomx.org/Burial",
+        RESI: "http://gedcomx.org/Residence",
+        OCCU: "http://gedcomx.org/Occupation",
+        CENS: "http://gedcomx.org/Census",
+        IMMI: "http://gedcomx.org/Immigration",
+        EMIG: "http://gedcomx.org/Emigration"
+      };
+      module.exports = function(register) {
+        register([
+          utils.urlPatternToRegex("https://www.myheritage.com/family-trees/*")
+        ], run);
+      };
+      function run(emitter) {
+        var pathMatch = window.location.pathname.match(/\/family-trees\/[^/]+\/([^/]+)/), params = utils.getQueryParams(window.location.href), treeToken = pathMatch && pathMatch[1], personId = params.rootIndividualID;
+        if (!treeToken || !personId) {
+          emitter.emit("noData");
+          return;
+        }
+        observeProfileRequests(treeToken, emitter);
+        getProfile(treeToken, personId, emitter);
+      }
+      function getProfile(treeToken, personId, emitter) {
+        var today = /* @__PURE__ */ new Date(), clientDate = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+        function requestProfile(dataLang) {
+          var url = endpoint + "?allEventsForIndividual=1&clientDate=" + clientDate + "&dataLang=" + dataLang + "&discoveries=1&dna=1&facts=1&individualID=" + encodeURIComponent(personId) + "&lang=EN&matches=0&path=&photos=1&relatives=1&s=" + encodeURIComponent(treeToken) + "&sites=0";
+          debug("request profile", personId, "dataLang", dataLang);
+          utils.getJSON(url, function(error, data) {
+            if (error) {
+              if (dataLang === "EN") {
+                debug("English profile request failed; trying DF", personId);
+                requestProfile("DF");
+              } else {
+                emitter.emit("error", error);
+              }
+              return;
+            }
+            if (!data || data.success !== true) {
+              if (dataLang === "EN") {
+                debug("English profile response unusable; trying DF", personId);
+                requestProfile("DF");
+              } else {
+                emitter.emit("noData");
+              }
+              return;
+            }
+            try {
+              emitter.emit("data", processData(treeToken, personId, data));
+            } catch (e) {
+              emitter.emit("error", e);
+            }
+          });
+        }
+        requestProfile("EN");
+      }
+      function observeProfileRequests(treeToken, emitter) {
+        var XHR = window.XMLHttpRequest;
+        if (!XHR || !XHR.prototype || XHR.prototype.__genscrapeMyHeritageObserver) return;
+        var prototype = XHR.prototype, originalOpen = prototype.open, originalSend = prototype.send;
+        prototype.open = function(method, url) {
+          this.__genscrapeMyHeritageUrl = url;
+          return originalOpen.apply(this, arguments);
+        };
+        prototype.send = function() {
+          var request = this, requestUrl = request.__genscrapeMyHeritageUrl || "";
+          if (requestUrl.indexOf(endpoint) !== -1) {
+            request.addEventListener("load", function() {
+              var response;
+              try {
+                response = typeof request.response === "object" && request.response !== null ? request.response : JSON.parse(request.responseText);
+                if (response && response.success === true) {
+                  var match = requestUrl.match(/[?&]individualID=([^&]+)/), personId = match && decodeURIComponent(match[1]);
+                  if (personId) emitter.emit("data", processData(treeToken, personId, response));
+                }
+              } catch (e) {
+                debug("could not process observed profile response", e);
+              }
+            });
+          }
+          return originalSend.apply(this, arguments);
+        };
+        prototype.__genscrapeMyHeritageObserver = true;
+        if (typeof window.fetch === "function" && !window.__genscrapeMyHeritageFetchObserver) {
+          var originalFetch = window.fetch;
+          window.fetch = function(input) {
+            var requestUrl = typeof input === "string" ? input : input && input.url || "";
+            return originalFetch.apply(this, arguments).then(function(response) {
+              if (requestUrl.indexOf(endpoint) !== -1) {
+                response.clone().json().then(function(data) {
+                  var match = requestUrl.match(/[?&]individualID=([^&]+)/), personId = match && decodeURIComponent(match[1]);
+                  if (data && data.success === true && personId) {
+                    try {
+                      emitter.emit("data", processData(treeToken, personId, data));
+                    } catch (e) {
+                      debug("could not process observed fetch response", e);
+                    }
+                  }
+                }).catch(function(e) {
+                  debug("could not read observed fetch response", e);
+                });
+              }
+              return response;
+            });
+          };
+          window.__genscrapeMyHeritageFetchObserver = true;
+        }
+      }
+      function processData(treeToken, personId, data) {
+        var gedx = new GedcomX(), primaryId = String(personId), primary = makePerson(data, primaryId, treeToken, true), people = {}, relationshipKeys = {};
+        people[primaryId] = primary;
+        gedx.addPerson(primary);
+        (data.relatives || []).forEach(function(relative) {
+          var id = String(relative.id);
+          if (!people[id]) {
+            people[id] = makeRelative(relative, treeToken);
+            gedx.addPerson(people[id]);
+          }
+        });
+        function addRelationship(type, person1, person2) {
+          if (!person1 || !person2) return;
+          var key = type + ":" + person1.getId() + ":" + person2.getId();
+          if (relationshipKeys[key]) return;
+          relationshipKeys[key] = true;
+          gedx.addRelationship({ type, person1, person2 });
+        }
+        var coupleType = "http://gedcomx.org/Couple", parentChildType = "http://gedcomx.org/ParentChild";
+        (data.relativeFamilies || []).forEach(function(family) {
+          var spouseIds = family.spouseIds || [], childIds = family.childrenIds || [];
+          if (family.type === "spouse") {
+            spouseIds.forEach(function(spouseId) {
+              var spouse = people[String(spouseId)];
+              addRelationship(coupleType, primary, spouse);
+              childIds.forEach(function(childId) {
+                var child = people[String(childId)];
+                addRelationship(parentChildType, primary, child);
+                addRelationship(parentChildType, spouse, child);
+              });
+            });
+          } else if (family.type === "parents") {
+            if (spouseIds.length >= 2) {
+              addRelationship(coupleType, people[String(spouseIds[0])], people[String(spouseIds[1])]);
+            }
+            spouseIds.forEach(function(parentId) {
+              addRelationship(parentChildType, people[String(parentId)], primary);
+            });
+          }
+        });
+        (data.relatives || []).forEach(function(relative) {
+          var relation = (relative.relation || "").toLowerCase(), person = people[String(relative.id)];
+          if (/wife|husband|spouse/.test(relation)) {
+            addRelationship(coupleType, primary, person);
+          } else if (/father|mother|parent/.test(relation)) {
+            addRelationship(parentChildType, person, primary);
+          } else if (/son|daughter|child/.test(relation)) {
+            addRelationship(parentChildType, primary, person);
+          }
+        });
+        (data.facts || []).forEach(function(sourceFact) {
+          if (String(sourceFact.individualId) !== primaryId) return;
+          var type = factTypes[sourceFact.type], fact;
+          if (!type) return;
+          fact = GedcomX.Fact({ type, value: sourceFact.content || void 0 });
+          if (sourceFact.date || sourceFact.year) {
+            fact.setDate({ original: sourceFact.date || String(sourceFact.year) });
+          }
+          var place = extractPlace(sourceFact.place);
+          if (place) fact.setPlace({ original: place });
+          primary.addFact(fact);
+        });
+        var agent = GedcomX.Agent().setId("agent").addName({ lang: "en", value: "MyHeritage" }).setHomepage({ resource: "https://www.myheritage.com" });
+        gedx.addAgent(agent);
+        var fullName = data.name || [data.firstName, data.lastName].filter(Boolean).join(" "), source = GedcomX.SourceDescription().setAbout(window.document.location.href).addTitle({ value: fullName + " - MyHeritage Tree" }).addCitation({
+          value: "MyHeritage Family Trees (https://www.myheritage.com : accessed " + utils.getDateString() + "), Person #" + treeToken + ":" + primaryId + " for " + fullName + "."
+        }).setRepository({ resource: "#agent" });
+        gedx.addSourceDescriptionToAll(source);
+        return gedx;
+      }
+      function makePerson(data, id, treeToken, principal) {
+        var person = new GedcomX.Person({
+          id: String(id),
+          principal: !!principal,
+          identifiers: {
+            genscrape: "genscrape://myheritage:tree/person:" + treeToken + ":" + id
+          }
+        });
+        addParsedNames(person, data.name || [data.firstName, data.lastName].filter(Boolean).join(" "));
+        setGender(person, data.gender);
+        return person;
+      }
+      function makeRelative(relative, treeToken) {
+        var person = new GedcomX.Person({
+          id: String(relative.id),
+          identifiers: {
+            genscrape: "genscrape://myheritage:tree/person:" + treeToken + ":" + relative.id
+          }
+        });
+        addParsedNames(person, relative.name);
+        setGender(person, relative.gender);
+        return person;
+      }
+      function addParsedNames(person, fullName) {
+        if (!fullName) return;
+        var match = fullName.match(/^(.*?)\s+\(born\s+(.+?)\)$/i);
+        if (match) {
+          var currentName = match[1].trim();
+          var birthSurname = match[2].trim();
+          var currentParts = splitName(currentName);
+          addNameForm(person, currentName, currentParts.given, currentParts.surname);
+          addNameForm(person, currentParts.given + " " + birthSurname, currentParts.given, birthSurname);
+        } else {
+          var parts = splitName(fullName);
+          addNameForm(person, fullName, parts.given, parts.surname);
+        }
+      }
+      function splitName(name) {
+        var parts = name.trim().split(/\s+/);
+        if (parts.length < 2) {
+          return { given: name.trim(), surname: void 0 };
+        }
+        return {
+          given: parts.slice(0, -1).join(" "),
+          surname: parts[parts.length - 1]
+        };
+      }
+      function addNameForm(person, fullText, given, surname) {
+        var form = GedcomX.NameForm().setFullText(fullText);
+        if (given) {
+          form.addPart(
+            GedcomX.NamePart().setType("http://gedcomx.org/Given").setValue(given)
+          );
+        }
+        if (surname) {
+          form.addPart(
+            GedcomX.NamePart().setType("http://gedcomx.org/Surname").setValue(surname)
+          );
+        }
+        person.addName(
+          GedcomX.Name().addNameForm(form)
+        );
+      }
+      function setGender(person, gender) {
+        if (gender === "M") person.setGender({ type: "http://gedcomx.org/Male" });
+        if (gender === "F") person.setGender({ type: "http://gedcomx.org/Female" });
+      }
+      function extractPlace(raw) {
+        if (!raw) return null;
+        var div = new window.DOMParser().parseFromString(raw, "text/html").body;
+        var anchors = div.querySelectorAll("a");
+        for (var i = anchors.length - 1; i >= 0; i--) {
+          var value = anchors[i].textContent.trim();
+          if (value) return value;
+        }
+        var scripts = div.querySelectorAll("script, style");
+        for (var j = 0; j < scripts.length; j++) scripts[j].parentNode.removeChild(scripts[j]);
+        return div.textContent.replace(/\s+/g, " ").trim() || null;
+      }
+      function pad(value) {
+        return value < 10 ? "0" + value : String(value);
       }
     }
   });
@@ -15675,6 +15997,249 @@ var genscrape = (() => {
     }
   });
 
+  // src/scrapers/wmgs.js
+  var require_wmgs = __commonJS({
+    "src/scrapers/wmgs.js"(exports, module) {
+      var debug = require_browser()("genscrape:scrapers:wmgs");
+      var utils = require_utils2();
+      var GedcomX = require_src();
+      var urls = [
+        /^https?:\/\/data\.wmgs\.org(?:\/|$)/i
+      ];
+      module.exports = function(register) {
+        register(urls, run);
+      };
+      function run(emitter) {
+        debug("run");
+        if (!isRecordDetailPage()) {
+          return emitter.emit("noData");
+        }
+        var fields = getFields(), name = extractName(fields);
+        if (!name.given && !name.surname && !name.fullText) {
+          return emitter.emit("noData");
+        }
+        var id = getRecordId(fields), gedx = new GedcomX(), person = GedcomX.Person({
+          id,
+          principal: true,
+          identifiers: {
+            "genscrape": "genscrape://wmgs/" + getDatabase() + "/" + id
+          }
+        });
+        addName(person, name);
+        addGender(person, firstField(fields, ["Gender", "Sex"]));
+        var lifeDates = parseLifeDates(firstField(fields, ["Dates", "Life Dates"])), birthDate = firstField(fields, ["Birth Date", "Born", "Date of Birth"]) || lifeDates.birth, deathDate = firstField(fields, ["Death Date", "Died", "Date of Death"]) || lifeDates.death, birthPlace = firstField(fields, ["Birth Place", "Birthplace", "Place of Birth"]), deathPlace = firstField(fields, ["Death Place", "Deathplace", "Place of Death"]), cemetery = firstField(fields, ["Cemetery", "Burial Place", "Cemetery Name"]);
+        if (!deathPlace && cemetery) {
+          deathPlace = cemetery;
+        }
+        addEvent(person, "http://gedcomx.org/Birth", birthDate, birthPlace);
+        addEvent(person, "http://gedcomx.org/Death", deathDate, deathPlace);
+        if (cemetery) {
+          person.addFact({
+            type: "http://gedcomx.org/Burial",
+            place: { original: cemetery }
+          });
+        }
+        var notes = firstField(fields, ["Notes", "Note", "Remarks"]);
+        if (notes) {
+          person.addNote({
+            text: notes
+          });
+        }
+        gedx.addPerson(person);
+        gedx.addAgent(GedcomX.Agent().setId("agent").addName({
+          lang: "en",
+          value: "Western Michigan Genealogical Society"
+        }).setHomepage({
+          resource: "http://data.wmgs.org"
+        }));
+        var displayName = name.fullText || [name.given, name.surname].filter(Boolean).join(" "), title = displayName + " - Western Michigan Genealogical Society";
+        gedx.addSourceDescriptionToAll({
+          about: document.location.href,
+          titles: [
+            {
+              value: title
+            }
+          ],
+          citations: [
+            {
+              value: 'Western Michigan Genealogical Society, "' + displayName + '" (' + document.location.href + " : accessed " + utils.getDateString() + ")."
+            }
+          ],
+          repository: {
+            resource: "#agent"
+          }
+        });
+        emitter.emit("data", gedx);
+      }
+      function isRecordDetailPage() {
+        var href = document.location.href || "", title = document.title || "";
+        if (/record_detail\.htm/i.test(href) || /Individual Record Detail/i.test(title)) {
+          return true;
+        }
+        return false;
+      }
+      function getFields() {
+        var fields = {};
+        Array.prototype.forEach.call(document.querySelectorAll("table.table tr"), function(row) {
+          var cells = row.querySelectorAll("td");
+          if (cells.length < 2) {
+            return;
+          }
+          var label = clean(cells[0].textContent).replace(/:$/, ""), value = clean(cells[1].textContent);
+          if (label) {
+            fields[label.toLowerCase()] = value;
+          }
+        });
+        return fields;
+      }
+      function firstField(fields, labels) {
+        for (var i = 0; i < labels.length; i++) {
+          var value = fields[labels[i].toLowerCase()];
+          if (value) {
+            return value;
+          }
+        }
+        return "";
+      }
+      function extractName(fields) {
+        var given = firstField(fields, ["Given Name", "First Name", "Given", "Forename"]), surname = firstField(fields, ["Surname", "Last Name", "Family Name"]), full = firstField(fields, ["Marker", "Name", "Full Name", "Deceased"]), parsed;
+        if (full) {
+          parsed = splitFullName(stripParentheticals(full), surname);
+          if (!given && parsed.given) {
+            given = parsed.given;
+          }
+          if (!surname && parsed.surname) {
+            surname = parsed.surname;
+          }
+        }
+        return {
+          given,
+          surname,
+          fullText: [given, surname].filter(Boolean).join(" ") || stripParentheticals(full)
+        };
+      }
+      function stripParentheticals(value) {
+        return clean(String(value || "").replace(/\([^)]*\)/g, " "));
+      }
+      function splitFullName(full, explicitSurname) {
+        var given = "", surname = explicitSurname || "", comma, remainder, parts;
+        full = clean(full);
+        if (!full) {
+          return { given: "", surname };
+        }
+        comma = full.indexOf(",");
+        if (comma !== -1) {
+          if (!surname) {
+            surname = clean(full.substring(0, comma));
+          }
+          given = clean(full.substring(comma + 1));
+          return { given, surname };
+        }
+        if (surname) {
+          remainder = stripTrailingSurname(full, surname);
+          given = remainder || full;
+          if (given.toLowerCase() === surname.toLowerCase()) {
+            given = "";
+          }
+          return { given, surname };
+        }
+        parts = full.split(/\s+/);
+        if (parts.length === 1) {
+          return { given: parts[0], surname: "" };
+        }
+        return {
+          given: parts.slice(0, -1).join(" "),
+          surname: parts[parts.length - 1]
+        };
+      }
+      function stripTrailingSurname(full, surname) {
+        var pattern = new RegExp("\\s+" + escapeRegExp(surname) + "$", "i");
+        if (pattern.test(full)) {
+          return clean(full.replace(pattern, ""));
+        }
+        return full;
+      }
+      function escapeRegExp(value) {
+        return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+      function parseLifeDates(value) {
+        var match;
+        value = clean(value);
+        if (!value) {
+          return {};
+        }
+        match = value.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+        if (match) {
+          return {
+            birth: clean(match[1]),
+            death: clean(match[2])
+          };
+        }
+        return { birth: value };
+      }
+      function addName(person, name) {
+        var parts = {};
+        if (name.given) {
+          parts["http://gedcomx.org/Given"] = name.given;
+        }
+        if (name.surname) {
+          parts["http://gedcomx.org/Surname"] = name.surname;
+        }
+        if (name.given || name.surname) {
+          person.addNameFromParts(parts);
+          person.getNames()[0].getNameForms()[0].setFullText(name.fullText);
+        } else if (name.fullText) {
+          person.addSimpleName(name.fullText);
+        }
+      }
+      function addGender(person, value) {
+        value = clean(value).toLowerCase();
+        if (value === "m" || value === "male") {
+          person.setGender({ type: "http://gedcomx.org/Male" });
+        } else if (value === "f" || value === "female") {
+          person.setGender({ type: "http://gedcomx.org/Female" });
+        }
+      }
+      function addEvent(person, type, date, place) {
+        if (date || place) {
+          var fact = GedcomX.Fact({ type });
+          if (date) {
+            fact.setDate({ original: date });
+          }
+          if (place) {
+            fact.setPlace({ original: place });
+          }
+          person.addFact(fact);
+        }
+      }
+      function getRecordId(fields) {
+        var params = getParams(), recid = params["-recid"] || params["-Recid"];
+        if (recid) {
+          return recid;
+        }
+        return firstField(fields, ["Serial", "Record Number", "ID"]) || "unknown";
+      }
+      function getDatabase() {
+        var params = getParams(), pathMatch;
+        if (params["-db"]) {
+          return params["-db"];
+        }
+        pathMatch = (document.location.pathname || "").match(/^\/([^\/]+)/);
+        return pathMatch ? pathMatch[1] : "wmgs";
+      }
+      function getParams() {
+        var href = document.location.href || "";
+        if (href.indexOf("?") === -1) {
+          return {};
+        }
+        return utils.getQueryParams(href);
+      }
+      function clean(text) {
+        return text ? String(text).replace(/\s+/g, " ").trim() : "";
+      }
+    }
+  });
+
   // src/main.js
   var require_main = __commonJS({
     "src/main.js"(exports, module) {
@@ -15695,7 +16260,12 @@ var genscrape = (() => {
             if (regex.test(thisUrl)) {
               debug("match");
               setTimeout(function() {
-                scraper.scraper(emitter);
+                try {
+                  scraper.scraper(emitter);
+                } catch (e) {
+                  debug("scraper failed", e);
+                  emitter.emit("error", e);
+                }
               });
               match = true;
             }
@@ -15749,6 +16319,7 @@ var genscrape = (() => {
       require_wikitree()(register);
       require_myheritage_record()(register);
       require_myheritage_person()(register);
+      require_myheritage_tree()(register);
       require_fold3_memorial()(register);
       require_abmc()(register);
       require_cvwm()(register);
@@ -15765,6 +16336,7 @@ var genscrape = (() => {
       require_freereg()(register);
       require_freecen()(register);
       require_irishgenealogy()(register);
+      require_wmgs()(register);
     }
   });
   return require_main();
