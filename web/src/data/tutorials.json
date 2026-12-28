@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T16:56:06.317Z",
+  "updatedAt": "2026-12-28T17:54:20.138Z",
   "queries": [
     "recordseek",
     "record seek",
@@ -20,13 +20,24 @@
       "firstSeen": "2026-11-09"
     },
     {
+      "id": "hGEf6qn0r0E",
+      "title": "Mind Power Record Seek I Seek Jah",
+      "channel": "Daniel Marshall pon di infrastructure work ",
+      "channelId": "UCV4j0-so6mLoxkjgnB5INFQ",
+      "publishedAt": "2025-07-10",
+      "durationSeconds": 164,
+      "views": 103,
+      "description": "",
+      "firstSeen": "2026-12-28"
+    },
+    {
       "id": "sLgqUE2eEP4",
       "title": "#15 Family History challenge: Record Seek to attach sources",
       "channel": "Angela Johnson",
       "channelId": "UCt4_wgzDll2LLSY3HJBzWGA",
       "publishedAt": "2025-06-22",
       "durationSeconds": 1528,
-      "views": 15,
+      "views": 16,
       "description": "Scott discusses the benefits of using Record Seek to attach sources.",
       "firstSeen": "2026-10-26"
     },
@@ -48,7 +59,7 @@
       "channelId": "UCW9bs7OqiBU_Wjuw56tD62A",
       "publishedAt": "2023-02-02",
       "durationSeconds": 454,
-      "views": 71,
+      "views": 72,
       "description": "Watch to learn how you can move sources from an online site smoothly and accurately into FamilySearch.",
       "firstSeen": "2026-10-26"
     },
@@ -92,7 +103,7 @@
       "channelId": "UCOtKS83jFFmoY3i63gHmQdA",
       "publishedAt": "2020-10-03",
       "durationSeconds": 817,
-      "views": 2162,
+      "views": 2173,
       "description": "Wie kannst Du Quellen blitzschnell mit Vorfahren in Deiner Ahnentafel in FamilySearch oder Ancestry verknüpfen? Vergiss \"Kopieren & Einfügen\", das geht mit diesem Tool fast von selbst.\n\nZum Eintragen in meinen Newsletter\nhier klicken ► https://gentipps.de/newsletter/ ◄ hier klicken\n\n00:00 Einleitung\n01:22 Quellen in FamilySearch\n03:03 Arolsen-Archiv\n04:02 Dokument mit FamilySearch verknüpfen\n06:3…",
       "firstSeen": "2026-10-26"
     },
@@ -191,7 +202,7 @@
       "channelId": "UCMbHE1Sx9XvtD_2mWq8dL2w",
       "publishedAt": "2018-10-14",
       "durationSeconds": 91,
-      "views": 3596,
+      "views": 3598,
       "description": "Record Seek is an easy program that allows you to attach sources from any website into family search or ancestry.com.",
       "firstSeen": "2026-10-26"
     },
@@ -202,7 +213,7 @@
       "channelId": "UCMbHE1Sx9XvtD_2mWq8dL2w",
       "publishedAt": "2018-10-14",
       "durationSeconds": 322,
-      "views": 5683,
+      "views": 5684,
       "description": "Learn how to take a source from any websites and attach it within family tree.",
       "firstSeen": "2026-10-26"
     },
@@ -213,7 +224,7 @@
       "channelId": "UCMbHE1Sx9XvtD_2mWq8dL2w",
       "publishedAt": "2018-05-11",
       "durationSeconds": 709,
-      "views": 2147,
+      "views": 2148,
       "description": "When you're working in FamilyTree you should always try to attach sources from FamilySearch, but when you can't find a particular source inside of FamilySearch and yet you find it in another website you have the ability to attach it to your ancestor's detail page using Record Seek. In other words if you find a source inside of ancestry.com and want to put it into FamilyTree- Record Seek will beco…",
       "firstSeen": "2026-10-26"
     },
@@ -235,7 +246,7 @@
       "channelId": "UCMbHE1Sx9XvtD_2mWq8dL2w",
       "publishedAt": "2017-11-16",
       "durationSeconds": 349,
-      "views": 3270,
+      "views": 3271,
       "description": "This video is a must see! In just a few minutes you will learn how to transfer sources that you find anywhere on the web to easily and professionally move the source into FamilySearch.",
       "firstSeen": "2026-10-26"
     },
@@ -301,7 +312,7 @@
       "channelId": "UC7hqNOQt-2AfeVEpDuc7sCA",
       "publishedAt": "2015-09-15",
       "durationSeconds": 527,
-      "views": 9228,
+      "views": 9229,
       "description": "This is an introduction to using RecordSeek.com",
       "firstSeen": "2026-10-26"
     },
