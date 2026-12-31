@@ -99,7 +99,100 @@ input,select{width:100%;padding:.4rem .5rem;border:1px solid var(--line);border-
 <h2>Automatic scraping</h2>
 <p>By default the kit reads the current page the way the RecordSeek extension does: <code>url</code>, a title (the first <code>&lt;h1&gt;</code> when it is longer than the document title), a citation (first paragraph of an element with class <code>citation</code>), and notes (the visitor&rsquo;s selected text, else the meta/Open Graph description). On genealogy sites it recognizes, a separate <code>genscrape.js</code> (fetched only when a visitor clicks the button, from the same folder as <code>recordseek.js</code>) also extracts the person, relatives and facts:</p>
 <ul><li>Ancestry (records and trees)</li><li>BillionGraves</li><li>FamilySearch (records and tree persons)</li><li>Find a Grave</li><li>Findmypast (records and trees)</li><li>Genealogie Online</li><li>MyHeritage (records, persons, and trees)</li><li>Open Archives (openarchieven.nl)</li><li>WeRelate</li><li>Western Michigan Genealogical Society (data.wmgs.org)</li><li>WikiTree</li><li>Newspapers.com (newspapers.com)</li><li>WieWasWie (wiewaswie.nl)</li><li>AlleFriezen (allefriezen.nl)</li><li>AlleGroningers (allegroningers.nl)</li><li>Australian Cemeteries Index (austcemindex.com)</li><li>FamilyTreeNow (familytreenow.com)</li><li>Fold3 (memorials and images)</li><li>JewishGen (JOWBR burial records)</li></ul>
-<p>On other sites only the generic scrape applies, so for best results pass person data with <code>data-*</code> attributes. Set <code>data-scrape="false"</code> to turn all scraping off for a button. If the scrape is slower than 2.5 seconds the popup opens anyway with what is available.</p>
+<p>On other sites only the generic scrape applies, so for best results pass person data with <code>data-*</code> attributes. Set <code>data-scrape="false"</code> to turn all scraping off for a button. If the scrape is slower than 2.5 seconds the popup opens anyway with what is available. Sites whose pages all come from one template can fill those attributes from the markup; see <a href="#templated-pages">Templated record pages</a>.</p>
+
+<h2 id="templated-pages">Templated record pages</h2>
+<p>Use this when a site publishes many record pages from one template, typing <code>data-*</code> values on each page is not practical, and the automatic scrape misreads that layout. A scrape that does not understand the markup can send the wrong title, split a heading into a given name and surname, or attach internal ids to surnames. A short script in the template can read the page and write the button instead.</p>
+<p>Put a placeholder where the button should appear. After the record markup, run a script that reads the person, cleans the text, and replaces the placeholder with a <code>.recordseek</code> element whose <code>data-*</code> attributes hold the fields you trust. Set <code>data-scrape="false"</code> so the scrape cannot fill any field you left empty. Then load the kit. The kit finds <code>.recordseek</code> and <code>[data-recordseek]</code> when the document is ready, and a <code>MutationObserver</code> also picks up matching elements added later. Attributes are read again when the visitor clicks, so a script may still update them after the button appears. The reliable order is: record markup, then the template script, then <code>recordseek.js</code> with <code>defer</code>. If both scripts use <code>defer</code>, put the template script first. The template script must run after the markup it reads is in the page; a script in <code>&lt;head&gt;</code> should wait for <code>DOMContentLoaded</code>.</p>
+<pre><code>&lt;!-- One family-group-sheet template; every page uses the same classes. --&gt;
+&lt;table&gt;
+  &lt;tr&gt;&lt;td class="section"&gt;HUSBAND&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td class="name"&gt;John SMITH&lt;sup&gt;1&lt;/sup&gt;&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;BIRTH&lt;/td&gt;&lt;td&gt;June 1812&lt;/td&gt;&lt;td&gt;Springfield&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;DEATH&lt;/td&gt;&lt;td&gt;1880&lt;/td&gt;&lt;td&gt;Riverton&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;FATHER&lt;/td&gt;&lt;td&gt;Robert SMITH-802&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;MOTHER&lt;/td&gt;&lt;td&gt;Mary JONES-803&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td class="section"&gt;WIFE&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td class="name"&gt;Jane "Jennie" DOE&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;div id="recordseek-slot"&gt;&lt;/div&gt;
+&lt;script&gt;
+(function () {
+  function text(el) {
+    if (!el) return '';
+    var copy = el.cloneNode(true);
+    copy.querySelectorAll('sup').forEach(function (n) { n.remove(); });
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function titleCase(s) {
+    return s.toLowerCase().replace(/(^|[\s'\-])([a-z])/g, function (_, a, b) {
+      return a + b.toUpperCase();
+    });
+  }
+  function person(raw) {
+    var value = raw.replace(/\s*-\d+$/, '').trim();
+    var suffix = '';
+    value = value.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, function (m) {
+      suffix = m; return '';
+    });
+    value = value.replace(/^(Capt\.|Ens\.|Col\.?|Dr\.|Rev\.|Lt\.|Maj\.|Gen\.)\s+/i, '');
+    var match = value.match(/^(.*?)\s+([A-Z][A-Z' -]+)$/);
+    if (match) return { given: match[1].trim(), surname: (titleCase(match[2]) + suffix).trim() };
+    if (/^[A-Z][A-Z' -]+$/.test(value)) return { given: '', surname: (titleCase(value) + suffix).trim() };
+    return { given: value, surname: suffix.trim() };
+  }
+  function rowValue(label) {
+    var rows = document.querySelectorAll('table tr');
+    for (var i = 0; i &lt; rows.length; i++) {
+      if (text(rows[i].cells[0]) === label) return rows[i];
+    }
+    return null;
+  }
+  var nameEl = document.querySelector('.name');
+  if (!nameEl) return;
+  var p = person(text(nameEl));
+  var fields = {
+    url: location.href,
+    title: [p.given, p.surname].filter(Boolean).join(' '),
+    'given-name': p.given,
+    surname: p.surname,
+    gender: 'Male',
+    partner: 'my-site',
+    scrape: 'false'
+  };
+  var birth = rowValue('BIRTH'), death = rowValue('DEATH');
+  if (birth) {
+    fields['birth-date'] = text(birth.cells[1]);
+    fields['birth-place'] = text(birth.cells[2]);
+  }
+  if (death) {
+    fields['death-date'] = text(death.cells[1]);
+    fields['death-place'] = text(death.cells[2]);
+  }
+  [['father', 'FATHER'], ['mother', 'MOTHER']].forEach(function (pair) {
+    var row = rowValue(pair[1]);
+    if (!row) return;
+    var rel = person(text(row.cells[1]));
+    fields[pair[0] + '-given-name'] = rel.given;
+    fields[pair[0] + '-surname'] = rel.surname;
+  });
+  var names = document.querySelectorAll('.name');
+  if (names[1]) {
+    var spouse = person(text(names[1]));
+    fields['spouse-given-name'] = spouse.given;
+    fields['spouse-surname'] = spouse.surname;
+  }
+  var button = document.createElement('div');
+  button.className = 'recordseek';
+  Object.keys(fields).forEach(function (key) {
+    if (fields[key]) button.setAttribute('data-' + key, fields[key]);
+  });
+  document.getElementById('recordseek-slot').replaceWith(button);
+})();
+&lt;/script&gt;
+&lt;script src="https://recordseek.com/sdk/v1/recordseek.js" defer&gt;&lt;/script&gt;</code></pre>
+<p>Adapt the selectors to your template. Common cleanup before you set the attributes: drop footnote markers such as <code>&lt;sup&gt;</code>, strip trailing record ids such as <code>-802</code>, title-case ALL-CAPS surnames, keep suffixes such as Jr. or III on the surname, and drop titles such as Capt. or Rev. from the given name. With scraping off, an omitted <code>data-url</code> or <code>data-title</code> falls back to the current URL and <code>document.title</code>. The snippet above is an inline script; if your Content-Security-Policy forbids inline scripts, put the same code in a file you already allow, or give the tag a nonce.</p>
+<p>To test, open a few pages from the template, click the button, and read the share popup query string. <code>givenName</code>, <code>surname</code>, dates and relatives should match the cleaned page values. A leftover page heading, a footnote number, or an id stuck to a surname means the template script still needs to clean that field.</p>
 
 <h2>Styling</h2>
 <p>The button is a normal <code>&lt;button type="button"&gt;</code> inside your element, with these classes:</p>
